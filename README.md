@@ -4,7 +4,7 @@ Welcome to the 'Tic Tac Toe' repository! This repository contains a Python imple
 
 ## Demo
 
-**Play it:** https://elsayedelmandoh-tic-tac-toe.static.hf.space
+**Live demo:** [elsayedelmandoh-tic-tac-toe.static.hf.space](https://elsayedelmandoh-tic-tac-toe.static.hf.space)
 
 The page in `space/` runs the same rules as `tic_tac_toc.ipynb` in the browser: a 3x3 board, players
 X and O, three in a row, a column or a diagonal wins, a full board with no win is a tie. It is a
