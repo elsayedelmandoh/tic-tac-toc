@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0e0f11; color: #e8e6e1;
+         font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 6px; font-weight: 600; }
+  p.lead { color: #a9a49b; margin: 0 0 26px; }
+  .board { display: grid; grid-template-columns: repeat(3, 84px); gap: 8px; margin: 0 0 18px; }
+  .board button { width: 84px; height: 84px; font-size: 2rem; font-weight: 600;
+                  background: #17191c; color: #e8e6e1; border: 1px solid #2a2d31;
+                  border-radius: 10px; cursor: pointer; }
+  .board button:hover { border-color: #4a4f56; }
+  .board button.taken { cursor: default; color: #d7b46a; }
+  .status { min-height: 1.6em; margin: 0 0 14px; color: #d7b46a; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; }
+  button.act, select, input { font: inherit; }
+  button.act { background: #d7b46a; color: #14151a; border: 0; border-radius: 8px;
+               padding: 8px 14px; cursor: pointer; font-weight: 600; }
+  button.act.ghost { background: transparent; color: #e8e6e1; border: 1px solid #3a3e44; }
+  input, select { background: #17191c; color: #e8e6e1; border: 1px solid #2a2d31;
+                  border-radius: 8px; padding: 7px 9px; width: 84px; }
+  h2 { font-size: 1.05rem; margin: 34px 0 8px; font-weight: 600; }
+  pre { background: #17191c; border: 1px solid #2a2d31; border-radius: 10px;
+        padding: 14px; margin: 0; white-space: pre-wrap; font-size: .95rem; }
+  .fine { color: #86817a; font-size: .85rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tic Tac Toe</h1>
+  <p class="lead">The game from <code>tic_tac_toc.ipynb</code>: a 3x3 board, players X and O,
+     three in a row, column or diagonal wins, a full board with no win is a tie.</p>
+
+  <div class="board" id="board"></div>
+  <p class="status" id="status">Player X's turn</p>
+  <div class="row">
+    <label>First player
+      <select id="first"><option>X</option><option>O</option></select>
+    </label>
+    <button class="act" id="newgame">New game</button>
+  </div>
+
+  <h2>A series of random games</h2>
+  <p class="fine">Both players pick a random empty square. Same rules, no strategy.
+     The generator is xorshift32, so a seed gives the same numbers every time, here and in
+     the repository's Python run.</p>
+  <div class="row">
+    <label>Games <input id="games" type="number" value="1000" min="1" max="200000"></label>
+    <label>Seed <input id="seed" type="number" value="7" min="1"></label>
+    <button class="act" id="run">Play the series</button>
+  </div>
+  <pre id="out">Press "Play the series".</pre>
+</main>
+<script>
+const EMPTY = "";
+let board, current, over;
+
+function newBoard() { return [["","",""],["","",""],["","",""]]; }
+function makeMove(b, r, c, s) {
+  if (r < 0 || r > 2 || c < 0 || c > 2) return false;
+  if (b[r][c] === EMPTY) { b[r][c] = s; return true; }
+  return false;
+}
+function checkWin(b, s) {
+  for (let r = 0; r < 3; r++) if (b[r].every(v => v === s)) return true;
+  for (let c = 0; c < 3; c++) if (b.every(row => row[c] === s)) return true;
+  if (b.every((row, i) => row[i] === s)) return true;
+  if (b.every((row, i) => row[2 - i] === s)) return true;
+  return false;
+}
+function checkTie(b) { return b.every(row => row.every(v => v !== EMPTY)); }
+function available(b) {
+  const out = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) if (b[r][c] === EMPTY) out.push([r, c]);
+  return out;
+}
+const MASK = 0xFFFFFFFF;
+function xorshift(x) {
+  x = (x ^ ((x << 13) & MASK)) >>> 0;
+  x = (x ^ (x >>> 17)) >>> 0;
+  x = (x ^ ((x << 5) & MASK)) >>> 0;
+  return x >>> 0;
+}
+function playRandomGame(state) {
+  const b = newBoard();
+  const players = ["X", "O"];
+  let turn = 0;
+  while (true) {
+    const s = players[turn];
+    const spots = available(b);
+    state = xorshift(state);
+    const [r, c] = spots[state % spots.length];
+    makeMove(b, r, c, s);
+    if (checkWin(b, s)) return [s, state];
+    if (checkTie(b)) return ["tie", state];
+    turn = 1 - turn;
+  }
+}
+function playSeries(games, seed) {
+  let state = (seed & MASK) || 1;
+  const counts = { X: 0, O: 0, tie: 0 };
+  for (let i = 0; i < games; i++) {
+    const [res, next] = playRandomGame(state);
+    state = next;
+    counts[res] += 1;
+  }
+  return counts;
+}
+
+const cells = [];
+const boardEl = document.getElementById("board");
+for (let i = 0; i < 9; i++) {
+  const b = document.createElement("button");
+  b.addEventListener("click", () => clickCell(i));
+  boardEl.appendChild(b);
+  cells.push(b);
+}
+const statusEl = document.getElementById("status");
+
+function render() {
+  cells.forEach((el, i) => {
+    const v = board[Math.floor(i / 3)][i % 3];
+    el.textContent = v || "";
+    el.classList.toggle("taken", Boolean(v));
+  });
+  statusEl.textContent = over || `Player ${current}'s turn`;
+}
+function startGame() {
+  board = newBoard();
+  current = document.getElementById("first").value;
+  over = null;
+  render();
+}
+function clickCell(i) {
+  if (over) return;
+  const r = Math.floor(i / 3), c = i % 3;
+  if (!makeMove(board, r, c, current)) { statusEl.textContent = `That square is taken. Player ${current} goes again.`; return; }
+  if (checkWin(board, current)) { over = `Player ${current} wins.`; render(); return; }
+  if (checkTie(board)) { over = "It's a tie."; render(); return; }
+  current = current === "X" ? "O" : "X";
+  render();
+}
+document.getElementById("newgame").addEventListener("click", startGame);
+document.getElementById("first").addEventListener("change", startGame);
+document.getElementById("run").addEventListener("click", () => {
+  const games = Math.max(1, Math.min(200000, Number(document.getElementById("games").value) || 1000));
+  const seed = Math.max(1, Number(document.getElementById("seed").value) || 7);
+  const t0 = performance.now();
+  const c = playSeries(games, seed);
+  const ms = performance.now() - t0;
+  const pct = n => (100 * n / games).toFixed(1) + "%";
+  document.getElementById("out").textContent =
+    `${games} random games, seed ${seed}\n` +
+    `X wins ${c.X} (${pct(c.X)})\n` +
+    `O wins ${c.O} (${pct(c.O)})\n` +
+    `ties ${c.tie} (${pct(c.tie)})\n` +
+    `played in ${ms.toFixed(0)} ms in this browser`;
+});
+startGame();
+</script>
+</body>
+</html>

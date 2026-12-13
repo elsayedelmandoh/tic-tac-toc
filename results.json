@@ -1,0 +1,11 @@
+{
+ "games": 1000,
+ "seed": 7,
+ "generator": "xorshift32",
+ "result": {
+  "X": 576,
+  "O": 303,
+  "tie": 121
+ },
+ "total": 1000
+}

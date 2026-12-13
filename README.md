@@ -2,6 +2,32 @@
 
 Welcome to the 'Tic Tac Toe' repository! This repository contains a Python implementation of the classic Tic Tac Toe game, playable on the command line interface.
 
+## Demo
+
+**Play it:** https://elsayedelmandoh-tic-tac-toe.static.hf.space
+
+The page in `space/` runs the same rules as `tic_tac_toc.ipynb` in the browser: a 3x3 board, players
+X and O, three in a row, a column or a diagonal wins, a full board with no win is a tie. It is a
+static page, no server and no model.
+
+The page also plays a series of games in which both players pick a random empty square. The
+generator is xorshift32, so a seed gives the same numbers in the page and in the Python engine in
+`space/game.py`.
+
+## Results
+
+1000 random games, seed 7, both players picking a random empty square, from `space/game.py`:
+
+| outcome | games | share |
+| --- | --- | --- |
+| X wins | 576 | 57.6% |
+| O wins | 303 | 30.3% |
+| tie | 121 | 12.1% |
+
+`results.json` holds the same numbers. The page reports the identical counts for the same seed, and
+takes a few milliseconds for the thousand games. This measures random play, not skill: nobody is
+choosing a move on purpose.
+
 ## Table of Contents
 
 - [Overview](#overview)
